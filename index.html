@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root {
     --firo-blue: #004587;
@@ -14,7 +15,7 @@
     --firo-orange: #ff6a4a;
     --firo-white: #eeeeee;
     --slide-duration: 8s;
-    --slide-count: 8;
+    --slide-count: 13;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -98,36 +99,37 @@
     inset: 0;
     opacity: 0;
     visibility: hidden;
-    animation: slideCycle calc(var(--slide-duration) * var(--slide-count)) infinite;
+    transition: opacity 0.45s ease;
   }
 
-  @keyframes slideCycle {
-    0%, 12.5% { opacity: 1; visibility: visible; }
-    13%, 100% { opacity: 0; visibility: hidden; }
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
   }
 
-  .slide:nth-child(1) { animation-delay: calc(var(--slide-duration) * 0); }
-  .slide:nth-child(2) { animation-delay: calc(var(--slide-duration) * 1); }
-  .slide:nth-child(3) { animation-delay: calc(var(--slide-duration) * 2); }
-  .slide:nth-child(4) { animation-delay: calc(var(--slide-duration) * 3); }
-  .slide:nth-child(5) { animation-delay: calc(var(--slide-duration) * 4); }
-  .slide:nth-child(6) { animation-delay: calc(var(--slide-duration) * 5); }
-  .slide:nth-child(7) { animation-delay: calc(var(--slide-duration) * 6); }
-  .slide:nth-child(8) { animation-delay: calc(var(--slide-duration) * 7); }
+  body.paused *,
+  body.paused *::before,
+  body.paused *::after {
+    animation-play-state: paused !important;
+  }
 
   .progress-bar {
     position: fixed;
     bottom: 0;
     left: 0;
     height: 4px;
+    width: 0;
     background: var(--firo-orange);
     z-index: 60;
-    animation: progress var(--slide-duration) linear infinite;
+  }
+
+  .progress-bar.running {
+    animation: progress var(--slide-duration) linear forwards;
   }
 
   @keyframes progress {
-    0% { width: 0%; }
-    100% { width: 100%; }
+    from { width: 0%; }
+    to { width: 100%; }
   }
 
   .indicators {
@@ -138,6 +140,43 @@
     display: flex;
     gap: 12px;
     z-index: 50;
+  }
+
+  .paused-badge {
+    position: fixed;
+    top: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--firo-orange);
+    color: var(--firo-deep);
+    padding: 12px 22px;
+    border-radius: 100px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    font-weight: 700;
+    text-transform: uppercase;
+    z-index: 200;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 12px 32px rgba(255, 106, 74, 0.35);
+  }
+
+  .paused-badge::before {
+    content: '';
+    width: 4px;
+    height: 14px;
+    background: currentColor;
+    box-shadow: 8px 0 0 currentColor;
+  }
+
+  body.paused .paused-badge {
+    opacity: 1;
+    visibility: visible;
   }
 
   .indicator {
@@ -155,22 +194,21 @@
     inset: 0;
     background: var(--firo-orange);
     transform: translateX(-100%);
-    animation: indicatorFill calc(var(--slide-duration) * var(--slide-count)) infinite;
+    transition: transform 0.4s ease;
+  }
+
+  .indicator.done::after {
+    transform: translateX(0);
+  }
+
+  .indicator.active::after {
+    animation: indicatorFill var(--slide-duration) linear forwards;
   }
 
   @keyframes indicatorFill {
-    0%, 12.5% { transform: translateX(0); }
-    12.6%, 100% { transform: translateX(100%); }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
   }
-
-  .indicator:nth-child(1)::after { animation-delay: calc(var(--slide-duration) * 0); }
-  .indicator:nth-child(2)::after { animation-delay: calc(var(--slide-duration) * 1); }
-  .indicator:nth-child(3)::after { animation-delay: calc(var(--slide-duration) * 2); }
-  .indicator:nth-child(4)::after { animation-delay: calc(var(--slide-duration) * 3); }
-  .indicator:nth-child(5)::after { animation-delay: calc(var(--slide-duration) * 4); }
-  .indicator:nth-child(6)::after { animation-delay: calc(var(--slide-duration) * 5); }
-  .indicator:nth-child(7)::after { animation-delay: calc(var(--slide-duration) * 6); }
-  .indicator:nth-child(8)::after { animation-delay: calc(var(--slide-duration) * 7); }
 
   /* SLIDE 1 HERO */
   .slide-hero {
@@ -236,30 +274,19 @@
     animation: fadeUp 0.8s 1s forwards;
   }
 
-  .hero-url {
-    display: inline-flex;
-    align-items: center;
-    gap: 18px;
-    padding: 20px 40px;
-    background: var(--firo-orange);
-    color: var(--firo-deep);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    border-radius: 100px;
-    letter-spacing: -0.01em;
+  .hero-qr {
+    display: inline-block;
+    width: clamp(160px, 14vw, 240px);
+    height: clamp(160px, 14vw, 240px);
     opacity: 0;
     animation: fadeUp 0.8s 1.2s forwards;
-    box-shadow: 0 20px 60px rgba(255, 106, 74, 0.4);
   }
 
-  .hero-url::before {
-    content: '';
-    width: 14px;
-    height: 14px;
-    background: var(--firo-deep);
-    border-radius: 3px;
-    animation: squareSpin 4s ease-in-out infinite;
+  .hero-qr svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    shape-rendering: crispEdges;
   }
 
   @keyframes squareSpin {
@@ -382,7 +409,7 @@
 
   .stat-number {
     font-family: 'Outfit', sans-serif;
-    font-size: clamp(110px, 14vw, 240px);
+    font-size: clamp(80px, 11vw, 200px);
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.05em;
@@ -391,6 +418,7 @@
     display: flex;
     align-items: baseline;
     gap: 8px;
+    white-space: nowrap;
   }
 
   .stat-number .value {
@@ -437,101 +465,157 @@
   .stat:nth-child(2) .stat-label { animation-delay: 2s; }
   .stat:nth-child(3) .stat-label { animation-delay: 2.2s; }
 
-  /* SLIDE 3 FEATURES */
-  .slide-features {
-    background: var(--firo-deep);
-    padding: 100px 80px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  /* SLIDE 3 FEATURE DETAIL */
+  .slide-feature {
+    background:
+      radial-gradient(ellipse at 85% 15%, rgba(255, 106, 74, 0.22) 0%, transparent 55%),
+      radial-gradient(ellipse at 15% 85%, rgba(0, 69, 135, 0.45) 0%, transparent 60%),
+      var(--firo-deep);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    padding: 0 80px;
+    gap: 60px;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(100%);
+    transition: transform 0.7s cubic-bezier(0.65, 0.05, 0.35, 1);
   }
 
-  .features-header {
-    margin-bottom: 60px;
+  .slide-feature.before {
+    transform: translateX(-100%);
   }
 
-  .features-eyebrow {
+  .slide-feature.active {
+    transform: translateX(0);
+  }
+
+  .feature-detail-num,
+  .feature-detail-content {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s, opacity 0.5s ease 0.15s;
+    opacity: 0.4;
+  }
+
+  .feature-detail-num {
+    transform: translateX(-30px);
+  }
+
+  .feature-detail-content {
+    transform: translateX(30px);
+  }
+
+  .slide-feature.active .feature-detail-num,
+  .slide-feature.active .feature-detail-content {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  .slide-feature::before {
+    content: '';
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 106, 74, 0.18) 0%, transparent 70%);
+    top: -200px;
+    right: -200px;
+    filter: blur(40px);
+    animation: featureOrb 9s ease-in-out infinite;
+  }
+
+  @keyframes featureOrb {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-60px, 60px) scale(1.15); }
+  }
+
+  .feature-detail-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(220px, 26vw, 460px);
+    font-weight: 800;
+    line-height: 0.85;
+    letter-spacing: -0.06em;
+    color: var(--firo-orange);
+    position: relative;
+    z-index: 2;
+  }
+
+  .feature-detail-content {
+    max-width: 800px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .feature-detail-eyebrow {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 12px;
+    font-size: 14px;
     letter-spacing: 0.4em;
     color: var(--firo-orange);
     font-weight: 600;
-    margin-bottom: 16px;
+    margin-bottom: 28px;
     text-transform: uppercase;
   }
 
-  .features-title {
-    font-family: 'Outfit', sans-serif;
-    font-size: clamp(48px, 5vw, 80px);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--firo-white);
-  }
-
-  .features-title .accent {
-    color: var(--firo-orange);
-    font-weight: 800;
-  }
-
-  .features-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-  }
-
-  .feature-card {
-    padding: 40px;
-    background: rgba(238, 238, 238, 0.04);
-    border: 1px solid rgba(238, 238, 238, 0.1);
-    border-radius: 24px;
-    backdrop-filter: blur(10px);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .feature-card::before {
-    content: '';
-    position: absolute;
-    top: -100%;
-    left: -100%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255, 106, 74, 0.15) 0%, transparent 50%);
-    animation: cardGlow 4s ease-in-out infinite;
-  }
-
-  @keyframes cardGlow {
-    0%, 100% { transform: translate(0, 0); }
-    50% { transform: translate(50%, 50%); }
-  }
-
-  .feature-num {
+  .feature-detail-tag {
+    display: inline-block;
+    padding: 10px 22px;
+    background: rgba(255, 106, 74, 0.15);
+    border: 1px solid rgba(255, 106, 74, 0.4);
+    border-radius: 100px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 12px;
+    font-size: 13px;
+    letter-spacing: 0.3em;
     color: var(--firo-orange);
     font-weight: 700;
-    margin-bottom: 24px;
-    letter-spacing: 0.2em;
-    position: relative;
+    margin-bottom: 36px;
+    text-transform: uppercase;
   }
 
-  .feature-title {
+  .feature-detail-title {
     font-family: 'Outfit', sans-serif;
-    font-size: 24px;
-    font-weight: 600;
-    line-height: 1.2;
-    margin-bottom: 12px;
-    letter-spacing: -0.02em;
-    position: relative;
+    font-size: clamp(56px, 7vw, 120px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
     color: var(--firo-white);
+    margin-bottom: 36px;
   }
 
-  .feature-desc {
-    font-size: 15px;
-    line-height: 1.5;
-    color: rgba(238, 238, 238, 0.65);
-    position: relative;
+  .feature-detail-title .nowrap {
+    white-space: nowrap;
+  }
+
+  .feature-detail-desc {
+    font-size: clamp(20px, 1.8vw, 32px);
+    line-height: 1.45;
+    color: rgba(238, 238, 238, 0.75);
+    font-weight: 400;
+    max-width: 700px;
+  }
+
+  .feature-detail-url {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 36px;
+    padding: 16px 28px;
+    background: var(--firo-orange);
+    color: var(--firo-deep);
+    border-radius: 100px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(18px, 1.5vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    box-shadow: 0 18px 50px rgba(255, 106, 74, 0.35);
+  }
+
+  .feature-detail-url::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    background: var(--firo-deep);
+    border-radius: 2px;
+    animation: squareSpin 4s ease-in-out infinite;
   }
 
   /* SLIDE 4 BIG MESSAGE */
@@ -704,6 +788,17 @@
     width: 100%;
   }
 
+  .pricing-vat {
+    text-align: center;
+    margin-top: 28px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(238, 238, 238, 0.55);
+    font-weight: 600;
+  }
+
   .price-card {
     background: rgba(238, 238, 238, 0.05);
     border: 1px solid rgba(238, 238, 238, 0.12);
@@ -765,7 +860,7 @@
 
   .price-amount .currency {
     font-weight: 400;
-    margin-right: 4px;
+    margin-left: 8px;
   }
 
   .price-period {
@@ -1032,7 +1127,7 @@
         <span class="word">Mais&nbsp;</span><span class="word">marcações.</span>
       </h1>
       <p class="hero-subtitle">Agenda, clientes, equipa e lembretes no mesmo sítio. Tu tratas do serviço, o FIRO trata da confusão.</p>
-      <div class="hero-url">oteunegocio.firo.pt</div>
+      <div class="hero-qr" id="firoQr"></div>
     </div>
   </section>
 
@@ -1042,7 +1137,7 @@
     <div class="stats-shape stats-shape-2"></div>
     <div class="stat" style="animation-delay: 0.2s">
       <div class="stat-divider"></div>
-      <div class="stat-number"><span class="value">24</span><span class="small">/ 7</span></div>
+      <div class="stat-number"><span class="value">24</span><span class="small">/7</span></div>
       <div class="stat-label">A tua agenda recebe marcações enquanto dormes.</div>
     </div>
     <div class="stat" style="animation-delay: 0.4s">
@@ -1057,42 +1152,64 @@
     </div>
   </section>
 
-  <section class="slide slide-features">
-    <div class="features-header">
-      <div class="features-eyebrow">// O QUE TRAZEMOS</div>
-      <h2 class="features-title">Tudo no <span class="accent">mesmo sítio</span>.</h2>
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">01</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 01 / 06</div>
+      <div class="feature-detail-tag">Agenda</div>
+      <h2 class="feature-detail-title">Marcações <span class="nowrap">24/7</span></h2>
+      <p class="feature-detail-desc">Recebes reservas a qualquer hora no teu link, sem marketplaces a meterem-se ao meio.</p>
     </div>
-    <div class="features-grid">
-      <div class="feature-card">
-        <div class="feature-num">01 . AGENDA</div>
-        <h3 class="feature-title">Marcações 24 / 7</h3>
-        <p class="feature-desc">Recebes reservas a qualquer hora no teu link, sem marketplaces a meterem-se ao meio.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-num">02 . CLIENTES</div>
-        <h3 class="feature-title">Ficha de cliente completa</h3>
-        <p class="feature-desc">Histórico, notas e RGPD juntos. Antes de atender, já sabes o contexto.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-num">03 . LEMBRETES</div>
-        <h3 class="feature-title">SMS e email automáticos</h3>
-        <p class="feature-desc">Menos faltas, menos chamadas tuas a correr atrás de confirmações.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-num">04 . EQUIPA</div>
-        <h3 class="feature-title">Horários e permissões</h3>
-        <p class="feature-desc">Cada pessoa com o seu horário, sem folhas Excel a perder-se.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-num">05 . PÁGINA</div>
-        <h3 class="feature-title">Subdomínio próprio</h3>
-        <p class="feature-desc">Em minutos tens uma página de marcações com a tua identidade.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-num">06 . RGPD</div>
-        <h3 class="feature-title">Conformidade total</h3>
-        <p class="feature-desc">Consentimentos, exportar e apagar dados, tudo incluído.</p>
-      </div>
+  </section>
+
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">02</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 02 / 06</div>
+      <div class="feature-detail-tag">Clientes</div>
+      <h2 class="feature-detail-title">Ficha de cliente completa</h2>
+      <p class="feature-detail-desc">Histórico, notas e RGPD juntos. Antes de atender, já sabes o contexto.</p>
+    </div>
+  </section>
+
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">03</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 03 / 06</div>
+      <div class="feature-detail-tag">Lembretes</div>
+      <h2 class="feature-detail-title">SMS e email automáticos</h2>
+      <p class="feature-detail-desc">Menos faltas, menos chamadas tuas a correr atrás de confirmações.</p>
+    </div>
+  </section>
+
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">04</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 04 / 06</div>
+      <div class="feature-detail-tag">Equipa</div>
+      <h2 class="feature-detail-title">Horários e permissões</h2>
+      <p class="feature-detail-desc">Cada pessoa com o seu horário, sem folhas Excel a perder-se.</p>
+    </div>
+  </section>
+
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">05</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 05 / 06</div>
+      <div class="feature-detail-tag">Página</div>
+      <h2 class="feature-detail-title">Subdomínio próprio</h2>
+      <p class="feature-detail-desc">Em minutos tens uma página de marcações com a tua identidade.</p>
+      <div class="feature-detail-url">oteunegocio.firo.pt</div>
+    </div>
+  </section>
+
+  <section class="slide slide-feature">
+    <div class="feature-detail-num">06</div>
+    <div class="feature-detail-content">
+      <div class="feature-detail-eyebrow">// TUDO NO MESMO SÍTIO . 06 / 06</div>
+      <div class="feature-detail-tag">RGPD</div>
+      <h2 class="feature-detail-title">Conformidade total</h2>
+      <p class="feature-detail-desc">Consentimentos, exportar e apagar dados, tudo incluído.</p>
     </div>
   </section>
 
@@ -1140,7 +1257,7 @@
       <div class="price-card">
         <div class="price-name">Starter</div>
         <div class="price-tagline">Para profissionais independentes</div>
-        <div class="price-amount"><span class="currency">€</span>8,33</div>
+        <div class="price-amount">8,33<span class="currency">€</span></div>
         <div class="price-period">por mês . faturado anualmente</div>
         <ul class="price-features">
           <li>Sistema de marcações</li>
@@ -1153,7 +1270,7 @@
         <div class="badge">Mais Popular</div>
         <div class="price-name">Pro</div>
         <div class="price-tagline">Para negócios em crescimento</div>
-        <div class="price-amount"><span class="currency">€</span>16,66</div>
+        <div class="price-amount">16,66<span class="currency">€</span></div>
         <div class="price-period">por mês . até 3 colaboradores</div>
         <ul class="price-features">
           <li>Tudo do Starter</li>
@@ -1165,7 +1282,7 @@
       <div class="price-card">
         <div class="price-name">Business</div>
         <div class="price-tagline">Equipas e múltiplas localizações</div>
-        <div class="price-amount"><span class="currency">€</span>99,99</div>
+        <div class="price-amount">99,99<span class="currency">€</span></div>
         <div class="price-period">por mês . colaboradores ilimitados</div>
         <ul class="price-features">
           <li>Multi-localizações</li>
@@ -1175,6 +1292,7 @@
         </ul>
       </div>
     </div>
+    <p class="pricing-vat">Aos preços acresce a taxa de IVA legal em vigor</p>
   </section>
 
   <section class="slide slide-trust">
@@ -1228,7 +1346,14 @@
 
 <div class="progress-bar"></div>
 
+<div class="paused-badge">Pausado</div>
+
 <div class="indicators">
+  <div class="indicator"></div>
+  <div class="indicator"></div>
+  <div class="indicator"></div>
+  <div class="indicator"></div>
+  <div class="indicator"></div>
   <div class="indicator"></div>
   <div class="indicator"></div>
   <div class="indicator"></div>
@@ -1240,21 +1365,113 @@
 </div>
 
 <script>
-  document.body.addEventListener('click', function () {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(function () {})
-    }
-  })
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'))
+    var indicators = Array.prototype.slice.call(document.querySelectorAll('.indicator'))
+    var progressBar = document.querySelector('.progress-bar')
+    var SLIDE_DURATION = 8000
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'f' || e.key === 'F') {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(function () {})
-      } else {
-        document.exitFullscreen()
+    var current = 0
+    var paused = false
+    var advanceTimer = null
+    var elapsed = 0
+    var lastTick = 0
+
+    function applyState() {
+      slides.forEach(function (s, i) {
+        s.classList.toggle('active', i === current)
+        if (s.classList.contains('slide-feature')) {
+          s.classList.toggle('before', i < current)
+        }
+      })
+      indicators.forEach(function (ind, i) {
+        ind.classList.toggle('active', i === current)
+        ind.classList.toggle('done', i < current)
+      })
+      if (progressBar) {
+        progressBar.classList.remove('running')
+        void progressBar.offsetWidth
+        if (!paused) progressBar.classList.add('running')
       }
     }
-  })
+
+    function scheduleAdvance() {
+      clearTimeout(advanceTimer)
+      if (paused) return
+      var remaining = Math.max(0, SLIDE_DURATION - elapsed)
+      advanceTimer = setTimeout(next, remaining)
+    }
+
+    function gotoSlide(idx) {
+      current = ((idx % slides.length) + slides.length) % slides.length
+      elapsed = 0
+      lastTick = Date.now()
+      applyState()
+      scheduleAdvance()
+    }
+
+    function next() { gotoSlide(current + 1) }
+    function prev() { gotoSlide(current - 1) }
+
+    function togglePause() {
+      if (paused) {
+        paused = false
+        lastTick = Date.now()
+        document.body.classList.remove('paused')
+        if (progressBar) progressBar.classList.add('running')
+        scheduleAdvance()
+      } else {
+        paused = true
+        elapsed += Date.now() - lastTick
+        clearTimeout(advanceTimer)
+        document.body.classList.add('paused')
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault()
+        next()
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault()
+        prev()
+      } else if (e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault()
+        togglePause()
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        gotoSlide(0)
+      } else if (e.key === 'End') {
+        e.preventDefault()
+        gotoSlide(slides.length - 1)
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function () {})
+        } else {
+          document.exitFullscreen()
+        }
+      }
+    })
+
+    document.body.addEventListener('click', function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(function () {})
+      }
+    })
+
+    gotoSlide(0)
+
+    function renderQr() {
+      var el = document.getElementById('firoQr')
+      if (!el) return
+      if (typeof qrcode === 'undefined') { setTimeout(renderQr, 100); return }
+      var qr = qrcode(0, 'M')
+      qr.addData('https://firo.pt')
+      qr.make()
+      el.innerHTML = qr.createSvgTag({ margin: 4, scalable: true })
+    }
+    renderQr()
+  })()
 </script>
 
 </body>
